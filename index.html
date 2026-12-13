@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>労働時間計算</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: #f2f4f7;
+    color: #222;
+    font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .card {
+    max-width: 420px;
+    margin: 24px auto;
+    padding: 24px 20px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  }
+  h1 {
+    margin: 0 0 20px;
+    font-size: 20px;
+    text-align: center;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: #555;
+  }
+  input[type="time"] {
+    display: block;
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 12px;
+    font-size: 20px;
+    border: 1px solid #ccd1d9;
+    border-radius: 10px;
+    background: #fff;
+    color: #222;
+  }
+  input[type="time"]:focus {
+    outline: none;
+    border-color: #2f6fed;
+    box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.2);
+  }
+  button {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff;
+    background: #2f6fed;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  button:active {
+    background: #2559c4;
+  }
+  .note {
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: #777;
+    text-align: center;
+  }
+  #result {
+    margin-top: 20px;
+    min-height: 56px;
+    padding: 14px;
+    text-align: center;
+    font-size: 32px;
+    font-weight: bold;
+    border-radius: 10px;
+    background: #eef3ff;
+    color: #1d4ab8;
+  }
+  #result.error {
+    font-size: 16px;
+    background: #fdecec;
+    color: #c62828;
+  }
+  #result.empty {
+    background: #f5f5f5;
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>労働時間計算</h1>
+
+    <label for="start">開始時刻</label>
+    <input type="time" id="start">
+
+    <label for="end">終了時刻</label>
+    <input type="time" id="end">
+
+    <button type="button" id="calc">計算する</button>
+
+    <p class="note">休憩60分を差し引きます。終了が開始より早い場合は翌日として計算します。</p>
+
+    <div id="result" class="empty">---</div>
+  </div>
+
+<script>
+(function () {
+  var BREAK_MINUTES = 60;
+  var DAY_MINUTES = 24 * 60;
+
+  var startEl = document.getElementById('start');
+  var endEl = document.getElementById('end');
+  var resultEl = document.getElementById('result');
+
+  // "HH:MM" を 0時からの分数に変換。不正なら null
+  function toMinutes(value) {
+    if (!value) return null;
+    var m = /^(\d{1,2}):(\d{2})/.exec(value);
+    if (!m) return null;
+    var h = parseInt(m[1], 10);
+    var min = parseInt(m[2], 10);
+    if (h > 23 || min > 59) return null;
+    return h * 60 + min;
+  }
+
+  function showError(message) {
+    resultEl.className = 'error';
+    resultEl.textContent = message;
+  }
+
+  function showResult(minutes) {
+    resultEl.className = '';
+    resultEl.textContent = minutes + '分';
+  }
+
+  function calculate() {
+    var start = toMinutes(startEl.value);
+    var end = toMinutes(endEl.value);
+
+    if (start === null || end === null) {
+      showError('開始時刻と終了時刻を入力してください。');
+      return;
+    }
+
+    var elapsed = end - start;
+    if (elapsed < 0) {
+      elapsed += DAY_MINUTES; // 翌日扱い
+    }
+
+    var work = elapsed - BREAK_MINUTES;
+    if (work < 0) {
+      showError('エラー：休憩60分を引くとマイナスになります。');
+      return;
+    }
+
+    showResult(work);
+  }
+
+  document.getElementById('calc').addEventListener('click', calculate);
+})();
+</script>
+</body>
+</html>
